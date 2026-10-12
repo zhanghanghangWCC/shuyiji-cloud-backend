@@ -1,0 +1,10 @@
+{
+  "appId":"wxe2662392b1565dab",
+  "environment":"prod-d8goeghf8c5c0e40d",
+  "service":"springboot-mhgt",
+  "domain":"https://springboot-mhgt-324726-9-1501844412.sh.run.tcloudbase.com",
+  "databaseInstance":"100053499343-ca-bsdldbcj",
+  "databaseCluster":"cynosdbmysql-408u40p6",
+  "containerPort":80,
+  "healthCheckPath":"/api/health"
+}

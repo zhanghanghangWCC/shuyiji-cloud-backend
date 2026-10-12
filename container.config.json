@@ -1,0 +1,13 @@
+{
+  "containerPort": 80,
+  "minNum": 0,
+  "maxNum": 5,
+  "cpu": 1,
+  "mem": 2,
+  "policyType": "cpu",
+  "policyThreshold": 50,
+  "envParams": {"SPRING_PROFILES_ACTIVE":"cloud","DEV_AUTH":"false","DEFAULT_ROLE":"student","PORT":"80","MYSQL_ADDRESS":"10.32.107.200:3306","MYSQL_DATABASE":"shuyiji","MYSQL_USERNAME":"root"},
+  "customLogs": "stdout",
+  "dataBaseName": "shuyiji",
+  "executeSQLs": ["CREATE DATABASE IF NOT EXISTS shuyiji CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"]
+}

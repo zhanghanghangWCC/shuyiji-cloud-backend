@@ -1,0 +1,32 @@
+server:
+  # 云托管现有服务的就绪/存活探针固定访问 80；本地脚本用命令行覆盖为 8080。
+  port: 80
+  address: ${BIND_ADDRESS:0.0.0.0}
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  application:
+    name: shuyiji
+  profiles:
+    default: cloud
+  datasource:
+    url: jdbc:mysql://${MYSQL_ADDRESS:10.32.107.200:3306}/${MYSQL_DATABASE:shuyiji}?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 10000
+  flyway:
+    enabled: true
+  jackson:
+    time-zone: Asia/Shanghai
+library:
+  default-role: ${DEFAULT_ROLE:student}
+  dev-auth: ${DEV_AUTH:false}
+  app-id: ${WECHAT_APP_ID:wxe2662392b1565dab}
+  app-secret: ${WECHAT_APP_SECRET:}
+  admin-openids: ${ADMIN_OPENIDS:}
+  tanshu-key: ${TANSHU_API_KEY:}
+  session-days: ${SESSION_DAYS:7}
+  loan-days: ${LOAN_DAYS:30}

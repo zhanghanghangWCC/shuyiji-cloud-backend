@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS teacher_codes (id BIGINT PRIMARY KEY, code_hash VARCHAR(64) NOT NULL, code_value VARCHAR(6) NOT NULL, updated_at VARCHAR(30) NOT NULL);

@@ -1,0 +1,14 @@
+CREATE TABLE classes (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80) NOT NULL UNIQUE, invite_hash VARCHAR(64) NOT NULL, created_at VARCHAR(30) NOT NULL);
+CREATE TABLE users (id BIGINT AUTO_INCREMENT PRIMARY KEY, openid VARCHAR(128) NOT NULL UNIQUE, name VARCHAR(40) NOT NULL DEFAULT '', class_id BIGINT, created_at VARCHAR(30) NOT NULL, FOREIGN KEY(class_id) REFERENCES classes(id));
+CREATE TABLE sessions (token_hash VARCHAR(64) PRIMARY KEY, user_id BIGINT NOT NULL, expires_at VARCHAR(30) NOT NULL, FOREIGN KEY(user_id) REFERENCES users(id));
+CREATE TABLE books (isbn VARCHAR(13) PRIMARY KEY, title VARCHAR(200) NOT NULL, author VARCHAR(300) NOT NULL, publisher VARCHAR(200) NOT NULL, cover_url VARCHAR(2000) NOT NULL, source VARCHAR(40) NOT NULL, metadata_json LONGTEXT NOT NULL, updated_at VARCHAR(30) NOT NULL);
+CREATE TABLE inventory (class_id BIGINT NOT NULL,isbn VARCHAR(13) NOT NULL,total INT NOT NULL,available INT NOT NULL,PRIMARY KEY(class_id,isbn),FOREIGN KEY(class_id) REFERENCES classes(id),FOREIGN KEY(isbn) REFERENCES books(isbn),CHECK(total>=0),CHECK(available>=0 AND available<=total));
+CREATE TABLE loans (id BIGINT AUTO_INCREMENT PRIMARY KEY,class_id BIGINT NOT NULL,isbn VARCHAR(13) NOT NULL,user_id BIGINT NOT NULL,quantity INT NOT NULL,returned_quantity INT NOT NULL DEFAULT 0,borrowed_at VARCHAR(30) NOT NULL,due_at VARCHAR(30) NOT NULL,returned_at VARCHAR(30),operator_id BIGINT NOT NULL,FOREIGN KEY(class_id) REFERENCES classes(id),FOREIGN KEY(isbn) REFERENCES books(isbn),FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(operator_id) REFERENCES users(id),CHECK(quantity>0),CHECK(returned_quantity>=0 AND returned_quantity<=quantity));
+CREATE INDEX loans_class_user ON loans(class_id,user_id,returned_at);
+CREATE INDEX loans_class_isbn ON loans(class_id,isbn,returned_at);
+CREATE TABLE events (id BIGINT AUTO_INCREMENT PRIMARY KEY,class_id BIGINT NOT NULL,isbn VARCHAR(13) NOT NULL,action VARCHAR(12) NOT NULL,quantity INT NOT NULL,operator_id BIGINT NOT NULL,loan_id BIGINT,created_at VARCHAR(30) NOT NULL,FOREIGN KEY(class_id) REFERENCES classes(id),FOREIGN KEY(isbn) REFERENCES books(isbn),FOREIGN KEY(operator_id) REFERENCES users(id),FOREIGN KEY(loan_id) REFERENCES loans(id));
+CREATE TABLE operations (user_id BIGINT NOT NULL,request_key VARCHAR(100) NOT NULL,fingerprint VARCHAR(64) NOT NULL,response_json LONGTEXT NOT NULL,PRIMARY KEY(user_id,request_key),FOREIGN KEY(user_id) REFERENCES users(id));
+CREATE TABLE isbn_cache (isbn VARCHAR(13) PRIMARY KEY,data_json LONGTEXT NOT NULL,expires_at VARCHAR(30) NOT NULL);
+CREATE TABLE covers (filename VARCHAR(70) PRIMARY KEY,media_type VARCHAR(30) NOT NULL,image_data MEDIUMBLOB NOT NULL,created_at VARCHAR(30) NOT NULL);
+CREATE TABLE mutation_lock (id BIGINT PRIMARY KEY);
+INSERT INTO mutation_lock(id) VALUES(1);
