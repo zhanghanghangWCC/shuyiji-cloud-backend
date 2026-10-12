@@ -135,6 +135,7 @@ class LibraryApiTest {
     String teacherCode="002468";db.update("INSERT INTO teacher_codes(id,code_hash,code_value,updated_at) VALUES(1,?,?,?)",Rules.hash(teacherCode),teacherCode,Rules.time());
     assertEquals(200,post("/api/me/teacher",second,Map.of("name","第二位老师","teacher_code",teacherCode)).status());
     assertEquals(403,get("/api/classes/invite",student).status());
+    assertEquals(403,post("/api/classes/invite",student,Map.of()).status());
     String original=get("/api/classes/invite",first).data().get("invite_code").asText();
     assertEquals("123456",original);assertEquals(original,get("/api/classes/invite",second).data().get("invite_code").asText());
     String changed=post("/api/classes/invite",first,Map.of()).data().get("invite_code").asText();
