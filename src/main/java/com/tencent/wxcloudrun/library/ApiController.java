@@ -45,6 +45,7 @@ public class ApiController {
   @PostMapping("/api/me/teacher") Object applyTeacher(HttpServletRequest r,@RequestBody Map<String,Object>b){return service.applyTeacher(user(r),b);}
   @PostMapping("/api/me/claim") Object claim(HttpServletRequest r,@RequestBody Map<String,Object>b){return service.claim(user(r),b);}
   @PostMapping("/api/classes") @ResponseStatus(HttpStatus.CREATED) Object createClass(HttpServletRequest r,@RequestBody Map<String,Object>b){return write(r,b,()->service.createClass(b));}
+  @GetMapping("/api/classes/invite") Object currentInvite(HttpServletRequest r){return service.currentInvite(user(r));}
   @PostMapping("/api/classes/invite") Object invite(HttpServletRequest r,@RequestBody Map<String,Object>b){return write(r,b,()->service.invite(user(r)));}
   @GetMapping("/api/members") Object members(HttpServletRequest r){return service.members(user(r));}
   @GetMapping("/api/stats") Object stats(HttpServletRequest r){return service.stats(user(r));}

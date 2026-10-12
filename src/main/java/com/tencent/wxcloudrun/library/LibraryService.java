@@ -18,8 +18,8 @@ public class LibraryService {
   public LibraryService(LibraryStore db,LibrarySettings settings,BookProvider provider){this.db=db;this.settings=settings;this.provider=provider;}
   @PostConstruct void initialize(){db.write(()->{
     require(settings.local||db.count("SELECT COUNT(*) FROM users WHERE openid LIKE 'dev:%'")==0,500,"生产环境禁止使用含演示账号的数据库");
-    if(settings.devAuth&&db.count("SELECT COUNT(*) FROM classes")==0)db.insert("INSERT INTO classes(name,invite_hash,created_at) VALUES(?,?,?)","演示学校 · 三年级一班",hash("123456"),time());
-    if(settings.devAuth)db.update("UPDATE classes SET invite_hash=? WHERE name=? AND invite_hash=?",hash("123456"),"演示学校 · 三年级一班",hash("DEMO2026"));return null;
+    if(settings.devAuth&&db.count("SELECT COUNT(*) FROM classes")==0)db.insert("INSERT INTO classes(name,invite_hash,invite_code,created_at) VALUES(?,?,?,?)","演示学校 · 三年级一班",hash("123456"),"123456",time());
+    if(settings.devAuth){db.update("UPDATE classes SET invite_hash=?,invite_code=? WHERE name=? AND invite_hash=?",hash("123456"),"123456","演示学校 · 三年级一班",hash("DEMO2026"));db.update("UPDATE classes SET invite_code=? WHERE name=? AND invite_hash=? AND invite_code IS NULL","123456","演示学校 · 三年级一班",hash("123456"));}return null;
   });}
   User user(long id){var u=db.one("SELECT u.*,p.role AS platform_role FROM users u LEFT JOIN platform_roles p ON p.user_id=u.id WHERE u.id=?",id);require(u!=null,401,"账号不存在");String role=(String)u.get("platform_role");return new User(id,(String)u.get("openid"),(String)u.get("name"),u.get("class_id")==null?null:number(u,"class_id"),role==null?settings.role((String)u.get("openid")):role,null);}
   public Map<String,Object> me(User u){if(u.id()==0){var pending=new LinkedHashMap<String,Object>();pending.put("id",null);pending.put("name",u.name());pending.put("class_id",null);pending.put("class_name",null);pending.put("role",u.role());return pending;}var result=db.one("SELECT u.id,u.name,u.class_id,c.name AS class_name FROM users u LEFT JOIN classes c ON c.id=u.class_id WHERE u.id=?",u.id());result.put("role",user(u.id()).role());return result;}
@@ -101,15 +101,16 @@ public class LibraryService {
   }
   public Object createClass(Map<String,Object>b){
     String name=text(b.get("name"),"班级名称",80,true);require(db.count("SELECT COUNT(*) FROM classes WHERE name=?",name)==0,409,"班级名称已存在");
-    String code=newInviteCode();long id=db.insert("INSERT INTO classes(name,invite_hash,created_at) VALUES(?,?,?)",name,hash(code),time());return Map.of("id",id,"name",name,"invite_code",code);
+    String code=newInviteCode();long id=db.insert("INSERT INTO classes(name,invite_hash,invite_code,created_at) VALUES(?,?,?,?)",name,hash(code),code,time());return Map.of("id",id,"name",name,"invite_code",code);
   }
   public Object createAndJoinClass(User u,Map<String,Object>b){return db.write(()->{
     teacher(u);require(u.id()==0,409,"请使用班级管理创建班级");String name=text(b.get("name"),"班级名称",80,true),userName=text(b.get("user_name"),"姓名",40,true);
-    require(db.count("SELECT COUNT(*) FROM users WHERE openid=?",u.openid())==0,409,"账号已加入班级，请刷新后重试");require(db.count("SELECT COUNT(*) FROM classes WHERE name=?",name)==0,409,"班级名称已存在");String code=newInviteCode();long classId=db.insert("INSERT INTO classes(name,invite_hash,created_at) VALUES(?,?,?)",name,hash(code),time());
+    require(db.count("SELECT COUNT(*) FROM users WHERE openid=?",u.openid())==0,409,"账号已加入班级，请刷新后重试");require(db.count("SELECT COUNT(*) FROM classes WHERE name=?",name)==0,409,"班级名称已存在");String code=newInviteCode();long classId=db.insert("INSERT INTO classes(name,invite_hash,invite_code,created_at) VALUES(?,?,?,?)",name,hash(code),code,time());
     long userId=materialize(u,classId,userName);return Map.of("id",classId,"name",name,"invite_code",code,"user",me(user(userId)));
   });}
   private String newInviteCode(){String code;do{code=sixDigitCode();}while(db.count("SELECT COUNT(*) FROM classes WHERE invite_hash=?",hash(code))>0);return code;}
-  public Object invite(User u){inClass(u);String code=newInviteCode();db.update("UPDATE classes SET invite_hash=? WHERE id=?",hash(code),u.classId());return Map.of("invite_code",code);}
+  public Object currentInvite(User u){teacher(u);inClass(u);var cls=db.one("SELECT invite_code FROM classes WHERE id=?",u.classId());require(cls!=null,404,"班级不存在");return cls;}
+  public Object invite(User u){inClass(u);String code=newInviteCode();db.update("UPDATE classes SET invite_hash=?,invite_code=? WHERE id=?",hash(code),code,u.classId());return Map.of("invite_code",code);}
   public List<Map<String,Object>> members(User u){teacher(u);inClass(u);var list=db.all("SELECT u.id,u.name,u.openid,p.role AS platform_role FROM users u LEFT JOIN platform_roles p ON p.user_id=u.id WHERE u.class_id=? ORDER BY u.name,u.id",u.classId());for(var row:list){String role=(String)row.remove("platform_role");row.put("role",role==null?settings.role((String)row.get("openid")):role);row.remove("openid");}return list;}
   public Map<String,Object> stats(User u){inClass(u);var row=db.one("SELECT COUNT(*) AS titles,COALESCE(SUM(total),0) AS total,COALESCE(SUM(available),0) AS available,COALESCE(SUM(total-available),0) AS borrowed FROM inventory WHERE class_id=?",u.classId());row.put("my_borrowed",db.count("SELECT COALESCE(SUM(quantity-returned_quantity),0) FROM loans WHERE user_id=? AND class_id=?",u.id(),u.classId()));return row;}
   public Map<String,Object> stock(User u,String isbn){inClass(u);return db.one(STOCK+" WHERE i.class_id=? AND i.isbn=?",u.classId(),isbn);}

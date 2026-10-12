@@ -30,7 +30,7 @@ class LibraryApiTest {
   private record Reply(int status,JsonNode data){}
   @BeforeEach void clean(){
     for(String table:List.of("operations","events","loans","inventory","books","sessions","pending_sessions","users","classes","isbn_cache","covers","teacher_codes"))db.update("DELETE FROM "+table);
-    db.update("INSERT INTO classes(id,name,invite_hash,created_at) VALUES(1,?,?,?)","演示一班",Rules.hash("123456"),Rules.time());
+    db.update("INSERT INTO classes(id,name,invite_hash,invite_code,created_at) VALUES(1,?,?,?,?)","演示一班",Rules.hash("123456"),"123456",Rules.time());
   }
   Reply call(String method,String path,String token,Object body,String key)throws Exception{
     var req=(method.equals("POST")?org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path):org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path)).contentType("application/json");
@@ -129,6 +129,18 @@ class LibraryApiTest {
     db.update("UPDATE platform_roles SET role='student' WHERE user_id=90");
     assertEquals("student",get("/api/me",token).data().get("role").asText());
     assertEquals(403,post("/api/classes",token,Map.of("name","不应创建的班级")).status());
+  }
+  @Test void classInviteIsSharedByTeachersInSameClass()throws Exception{
+    String first=login("teacher").get("token").asText(),second=login("student2").get("token").asText(),student=login("student").get("token").asText();
+    String teacherCode="002468";db.update("INSERT INTO teacher_codes(id,code_hash,code_value,updated_at) VALUES(1,?,?,?)",Rules.hash(teacherCode),teacherCode,Rules.time());
+    assertEquals(200,post("/api/me/teacher",second,Map.of("name","第二位老师","teacher_code",teacherCode)).status());
+    assertEquals(403,get("/api/classes/invite",student).status());
+    String original=get("/api/classes/invite",first).data().get("invite_code").asText();
+    assertEquals("123456",original);assertEquals(original,get("/api/classes/invite",second).data().get("invite_code").asText());
+    String changed=post("/api/classes/invite",first,Map.of()).data().get("invite_code").asText();
+    assertEquals(changed,get("/api/classes/invite",second).data().get("invite_code").asText());
+    String changedAgain=post("/api/classes/invite",second,Map.of()).data().get("invite_code").asText();
+    assertNotEquals(changed,changedAgain);assertEquals(changedAgain,get("/api/classes/invite",first).data().get("invite_code").asText());
   }
   @Test void intakeBorrowPartialReturnAndIdempotency()throws Exception{
     var teacher=login("teacher");var student=login("student");String token=teacher.get("token").asText();
